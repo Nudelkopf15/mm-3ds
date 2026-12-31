@@ -91,3 +91,6 @@ LGPL-3.0, like OpenEnroth, see `LICENSE`. Parts of the support for MM6 and MM8 c
 [MaM-android](https://github.com/filippecha/MaM-android), also LGPL-3.0. Thanks to everybody who works on OpenEnroth.
 
 Might and Magic is a trademark of its owner. This project has nothing to do with Ubisoft, New World Computing or Nintendo.
+
+Used in the programs: FFmpeg (LGPL-2.1), libctru, citro3d and zlib (zlib licence), libpng (its own licence), libdeflate, fmt and spdlog
+(MIT), minimp3 (CC0), and the libraries that OpenEnroth brings along.
