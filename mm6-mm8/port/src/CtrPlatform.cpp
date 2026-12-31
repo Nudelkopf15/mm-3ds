@@ -392,6 +392,8 @@ class CtrEventLoop : public PlatformEventLoop {
             if (best >= 0) CtrPanel::chosen = best;
         }
         if (keys && layout == LAYOUT_SKILLS || keys && layout == LAYOUT_STATS) if (const Pointi at = CtrPanel::toCanvas(choices[CtrPanel::chosen].center()); at.y < 312) moveTo(handler, at); // Explains it.
+        if (keys && layout == LAYOUT_SAVES && CtrPanel::chosen >= 0 && CtrPanel::chosen < 7) // The light goes along with the frame.
+            if (const int slot = CtrPanel::chosen + saveLoadMenu()->scrollPosition(); slot != saveLoadMenu()->selectedIndex() && slot < int(saveLoadMenu()->slots().size())) { moveTo(handler, CtrPanel::toCanvas(choices[CtrPanel::chosen].center())); _lastPress = 0; click(handler); }
         if ((down & KEY_A) && CtrPanel::chosen >= 0) {
             int which = CtrPanel::chosen;
             if (which < int(CtrPanel::buttons().size())) {
