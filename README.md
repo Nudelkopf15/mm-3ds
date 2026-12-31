@@ -8,7 +8,7 @@ repository are drawn and written by its own scripts.
 
 ## Installing
 
-1. Get the `.cia` of your game from the [releases](../../releases), and install it with FBI. The latest ones are in `cia/`, too.
+1. Install the `.cia` of your game with FBI: [MM6](cia/mm6.cia), [MM7](cia/mm7.cia) or [MM8](cia/mm8.cia).
 2. Copy the data of your own game onto the SD card:
 
 | Game | Folder | From your installation |
