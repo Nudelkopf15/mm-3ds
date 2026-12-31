@@ -1,0 +1,21 @@
+name: Something is wrong
+description: A crash, a hang, a wrong picture or anything else that differs from the original game
+body:
+  - type: dropdown
+    id: game
+    attributes: {label: Game, options: [Might and Magic VI, Might and Magic VII, Might and Magic VIII]}
+    validations: {required: true}
+  - type: input
+    id: version
+    attributes: {label: Version, placeholder: "for example MM7 10v"}
+    validations: {required: true}
+  - type: dropdown
+    id: console
+    attributes: {label: Console, options: [Old 3DS or 2DS, New 3DS or 2DS, Emulator]}
+  - type: textarea
+    id: what
+    attributes: {label: What happened, description: "Where were you, what did you do, and what did you see? A photo helps."}
+    validations: {required: true}
+  - type: textarea
+    id: files
+    attributes: {label: Files, description: "spiel*.txt from /3ds/mmNtest/ and start3ds.txt from /3ds/mmN/, copied before the next start. After a crash also the file from /luma/dumps/. Please don't attach files of the game."}

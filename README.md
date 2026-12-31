@@ -8,7 +8,7 @@ repository are drawn and written by its own scripts.
 
 ## Installing
 
-1. Install `cia/mm6.cia`, `cia/mm7.cia` or `cia/mm8.cia` with FBI.
+1. Get the `.cia` of your game from the [releases](../../releases), and install it with FBI. The latest ones are in `cia/`, too.
 2. Copy the data of your own game onto the SD card:
 
 | Game | Folder | From your installation |
@@ -34,7 +34,7 @@ The two `.exe` files are never started. The port reads tables from them (shops, 
 | L + A, L + D-pad | inventory, quests, notes, looking up and down |
 | Hold L | touch something to find out about it |
 
-The main menu of each game has a complete guide.
+Everything else is in the [player's guide](docs/GUIDE.md), and the main menu of each game has it, too.
 
 ## Folders
 
@@ -44,6 +44,7 @@ The main menu of each game has a complete guide.
 | `mm6-mm8/` | the same for MM6 and MM8, one program for both |
 | `build/` | makefile, patches for the toolchain, packaging |
 | `cia/` | ready to install |
+| `docs/` | the player's guide |
 
 `mm7/src` starts from OpenEnroth `136fb41`, `mm6-mm8/src` from `aee554e`.
 
@@ -67,8 +68,9 @@ FFmpeg is configured with
 `--enable-cross-compile --cross-prefix=arm-none-eabi- --arch=armv6k --cpu=mpcore --target-os=none --disable-everything --disable-programs --disable-doc --disable-network --disable-autodetect --disable-avdevice --disable-avfilter --disable-swscale --disable-swresample --disable-pthreads --disable-runtime-cpudetect --disable-debug --disable-neon --enable-decoder=smacker,smackaud,bink,binkaudio_rdft,binkaudio_dct --enable-demuxer=smacker,bink`.
 
 ```sh
-git clone --recursive https://github.com/OpenEnroth/OpenEnroth openenroth   # only for its thirdparty folder
-git -C openenroth checkout --recurse-submodules 136fb41
+git clone https://github.com/OpenEnroth/OpenEnroth openenroth   # only for its thirdparty folder
+git -C openenroth checkout 136fb41
+git -C openenroth submodule update --init --recursive thirdparty
 export TC=/path/to/toolchain DEVKITPRO=$TC/dkp DEVKITARM=$TC/dkp/devkitARM
 export PATH=$DEVKITPRO/tools/bin:$DEVKITARM/bin:$PATH
 mkdir -p out/mm7 out/mm6-mm8
@@ -81,7 +83,7 @@ Packaging needs `bannertool`, `makerom`, Python with numpy and cairocffi, and th
 
 ## Status
 
-Test versions before 1.0. They write measurements into `/3ds/mm6test`, `/3ds/mm7test` and `/3ds/mm8test`.
+Test versions before 1.0, see the [changes](CHANGELOG.md). They write measurements into `/3ds/mm6test`, `/3ds/mm7test` and `/3ds/mm8test`.
 
 ## Licence and thanks
 
