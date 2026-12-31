@@ -1,0 +1,180 @@
+#include <algorithm>
+#include <string>
+#include <vector>
+
+#include "Testing/Unit/UnitTest.h"
+
+#include "Utility/Exception.h"
+#include "Utility/System/Fs.h"
+
+UNIT_TEST(Fs, ExistsStat) {
+    // Files and missing paths.
+    ScopedTestFile tmp("tmp_fs_test.txt", "lol");
+
+    EXPECT_TRUE(fs::exists("tmp_fs_test.txt"));
+    EXPECT_EQ(fs::stat("tmp_fs_test.txt"), FileStat(FILE_REGULAR, 3));
+
+    EXPECT_FALSE(fs::exists("tmp_fs_doesnt_exist"));
+    EXPECT_EQ(fs::stat("tmp_fs_doesnt_exist"), FileStat());
+    EXPECT_EQ(fs::stat("tmp_fs_doesnt_exist").size, -1);
+}
+
+UNIT_TEST(Fs, Walk) {
+    // walk stops at the first segment that doesn't exist, and a file in the middle of the path ends the prefix.
+    ScopedTestFolder dir("tmp_fs_walk");
+    fs::mkdirs("tmp_fs_walk/a");
+    ScopedTestFile file("tmp_fs_walk/a/b.lod", "lol");
+
+    PathView tail;
+    EXPECT_EQ(fs::walk("tmp_fs_walk/a/b.lod", &tail), "tmp_fs_walk/a/b.lod");
+    EXPECT_EQ(tail, "");
+    EXPECT_EQ(fs::walk("tmp_fs_walk/a/b.lod/c/d", &tail), "tmp_fs_walk/a/b.lod");
+    EXPECT_EQ(tail, "c/d");
+    EXPECT_EQ(fs::walk("tmp_fs_walk//a//x", &tail), "tmp_fs_walk//a");
+    EXPECT_EQ(tail, "x");
+    EXPECT_EQ(fs::walk("tmp_fs_walk/a/", &tail), "tmp_fs_walk/a");
+    EXPECT_EQ(tail, "");
+    EXPECT_EQ(fs::walk("tmp_fs_walk/a/b.lod/", &tail), "tmp_fs_walk/a/b.lod");
+    EXPECT_EQ(tail, "");
+    EXPECT_EQ(fs::walk("tmp_fs_doesnt_exist/a", &tail), "");
+    EXPECT_EQ(tail, "tmp_fs_doesnt_exist/a");
+    EXPECT_EQ(fs::walk("/tmp_fs_doesnt_exist/a", &tail), "/");
+    EXPECT_EQ(tail, "tmp_fs_doesnt_exist/a");
+    EXPECT_EQ(fs::walk("", &tail), "");
+    EXPECT_EQ(tail, "");
+#ifdef _WINDOWS
+    EXPECT_EQ(fs::walk("tmp_fs_walk\\a/b.lod\\c", &tail), "tmp_fs_walk\\a/b.lod");
+    EXPECT_EQ(tail, "c");
+#endif
+}
+
+UNIT_TEST(Fs, MkdirsRoot) {
+    // Creating the root directory, a drive root on Windows, does nothing.
+    EXPECT_NO_THROW(fs::mkdirs(fs::cwd().root()));
+}
+
+UNIT_TEST(Fs, LsRemoveMkdirs) {
+    // A directory tree gets created, listed and removed.
+    ScopedTestFolder dir("tmp_fs_dir");
+
+    fs::mkdirs("tmp_fs_dir/a/b");
+    EXPECT_TRUE(fs::exists("tmp_fs_dir/a/b"));
+    EXPECT_EQ(fs::stat("tmp_fs_dir/a/b"), FileStat(FILE_DIRECTORY, -1));
+    fs::mkdirs("tmp_fs_dir/a/b"); // Already exists.
+
+    ScopedTestFile tmp("tmp_fs_dir/1.txt", "");
+    std::vector<DirectoryEntry> entries = fs::ls("tmp_fs_dir");
+    std::ranges::sort(entries);
+    EXPECT_EQ(entries, std::vector<DirectoryEntry>({{"1.txt", FILE_REGULAR}, {"a", FILE_DIRECTORY}}));
+
+    EXPECT_TRUE(fs::remove("tmp_fs_dir"));
+    EXPECT_FALSE(fs::remove("tmp_fs_dir"));
+    EXPECT_FALSE(fs::exists("tmp_fs_dir"));
+}
+
+UNIT_TEST(Fs, LsNonAscii) {
+    // Non-ASCII names have to come back from ls unchanged.
+    std::string name = "\xD1\x84\xD0\xB0\xD0\xB9\xD0\xBB.txt"; // "файл.txt" in UTF-8.
+    ScopedTestFolder dir("tmp_fs_non_ascii");
+    ScopedTestFile tmp(Path("tmp_fs_non_ascii") / name, "");
+
+    EXPECT_EQ(fs::ls("tmp_fs_non_ascii"), std::vector<DirectoryEntry>({{name, FILE_REGULAR}}));
+}
+
+UNIT_TEST(Fs, LsNotADirectory) {
+    // ls throws for a path that isn't a directory.
+    ScopedTestFile file("tmp_fs_not_a_dir.txt", "lol");
+
+    EXPECT_THROW_MESSAGE((void) fs::ls("tmp_fs_doesnt_exist"), "Couldn't list 'tmp_fs_doesnt_exist': ");
+    EXPECT_THROW((void) fs::ls("tmp_fs_not_a_dir.txt"), Exception);
+
+    EXPECT_THROW(fs::mkdirs("tmp_fs_not_a_dir.txt"), Exception);
+
+    ScopedTestFolder dir("tmp_fs_empty_dir");
+    EXPECT_TRUE(fs::ls("tmp_fs_empty_dir").empty());
+}
+
+UNIT_TEST(Fs, Absolute) {
+    // A relative path resolves against the cwd, and an absolute path stays as it is.
+    Path cwd = fs::cwd();
+    // On Windows the OS spells the cwd with backslashes, and joins add "/".
+    EXPECT_EQ(fs::absolute("a").normalized(), (cwd / "a").normalized());
+    EXPECT_EQ(fs::absolute(cwd), cwd);
+}
+
+UNIT_TEST(Fs, EmptyPath) {
+    // An empty path is invalid, and behaves as a path that doesn't exist and can't be created.
+    EXPECT_FALSE(fs::exists(""));
+    EXPECT_EQ(fs::stat(""), FileStat());
+    EXPECT_THROW((void) fs::ls(""), Exception);
+    EXPECT_FALSE(fs::remove(""));
+    EXPECT_THROW(fs::mkdirs(""), Exception);
+    EXPECT_THROW((void) fs::absolute(""), Exception);
+    EXPECT_THROW((void) fs::read(""), Exception);
+    EXPECT_THROW(fs::write("", Blob::view("lol")), Exception);
+}
+
+UNIT_TEST(Fs, Read) {
+    // A file reads back as written, with its absolute path as the display path.
+    ScopedTestFile file("tmp_fs_read.txt", "0123456789");
+    Blob blob = fs::read("tmp_fs_read.txt");
+    EXPECT_EQ(blob.str(), "0123456789");
+    // On Windows the OS spells the cwd with backslashes, and joins add "/".
+    EXPECT_EQ(PathView(blob.displayPath()).normalized(), (fs::cwd() / "tmp_fs_read.txt").normalized());
+}
+
+UNIT_TEST(Fs, ReadSubBlob) {
+    // A part of a file's blob keeps the mapping alive after the blob itself is gone.
+    ScopedTestFile file("tmp_fs_read_sub.txt", "0123456789");
+    Blob blob = fs::read("tmp_fs_read_sub.txt");
+    Blob tail = blob.subBlob(5, 5);
+    blob = Blob();
+    EXPECT_EQ(tail.str(), "56789");
+}
+
+UNIT_TEST(Fs, ReadEmptyFile) {
+    // An empty file reads as an empty blob, with its absolute path as the display path.
+    ScopedTestFile file("tmp_fs_read_empty.txt", "");
+    Blob blob = fs::read("tmp_fs_read_empty.txt");
+    EXPECT_TRUE(!blob);
+    EXPECT_EQ(PathView(blob.displayPath()).normalized(), (fs::cwd() / "tmp_fs_read_empty.txt").normalized());
+}
+
+UNIT_TEST(Fs, ReadNonAscii) {
+    // A file with a non-ASCII name reads through `fs::read`.
+    Path path = Path("tmp_\xd0\xbb\xd0\xbe\xd0\xbb.txt");
+    ScopedTestFile file(path, "lol");
+    EXPECT_EQ(fs::read(path).str(), "lol");
+}
+
+UNIT_TEST(Fs, ReadErrors) {
+    // Reading a missing file or a directory throws an `Exception` naming the action and the path.
+    ScopedTestFolder dir("tmp_fs_errors");
+    EXPECT_THAT([] { (void) fs::read("tmp_fs_errors/missing"); },
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("read"), testing::HasSubstr("'tmp_fs_errors/missing'"))));
+    EXPECT_THAT([] { (void) fs::read("tmp_fs_errors"); },
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("read"), testing::HasSubstr("'tmp_fs_errors'"))));
+}
+
+UNIT_TEST(Fs, WriteCreatesDirectories) {
+    // Writing a file into directories that don't exist yet creates them.
+    ScopedTestFolder dir("tmp_fs_write_dirs");
+    fs::write("tmp_fs_write_dirs/a/b/c.txt", Blob::view("lol"));
+    EXPECT_EQ(fs::read("tmp_fs_write_dirs/a/b/c.txt").str(), "lol");
+}
+
+UNIT_TEST(Fs, WriteErrors) {
+    // A write that fails at opening the file or at writing it throws an `Exception` naming the action and the path.
+    ScopedTestFolder dir("tmp_fs_errors");
+    EXPECT_THAT([] { fs::write("tmp_fs_errors", Blob::view("lol")); },
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("write"), testing::HasSubstr("'tmp_fs_errors'"))));
+#ifdef __linux__
+    EXPECT_THAT([] { fs::write("/dev/full", Blob::view("lol")); }, // `/dev/full` opens, but every write to it fails.
+                testing::ThrowsMessage<Exception>(testing::AllOf(testing::HasSubstr("write"), testing::HasSubstr("'/dev/full'"))));
+#endif
+}
+
+UNIT_TEST(Fs, Tmp) {
+    // The temp directory exists.
+    EXPECT_EQ(fs::stat(fs::tmp()).type, FILE_DIRECTORY);
+}

@@ -1,0 +1,29 @@
+; Figures and effects. They come in screen coordinates, with their distance in z.
+.fvec mvp[4]
+.fvec depth      ; x - scale, y - offset, from distance to clip space z
+.constf c(0.0, 1.0, 0.00392156862, 0.0)
+.out outpos position
+.out outtc0 texcoord0
+.out outtc1 texcoord1
+.out outclr color
+.alias inpos v0
+.alias intex v1
+.alias inclr v2
+.proc main
+	mov r0.xyz, inpos
+	mov r1.xy, r0.xy
+	mov r1.zw, c.xy
+	dp4 r2.x, mvp[0], r1
+	dp4 r2.y, mvp[1], r1
+	mul r2.x, r2.x, r0.z
+	mul r2.y, r2.y, r0.z
+	mul r2.z, depth.x, r0.z
+	add r2.z, depth.y, r2.z
+	mov r2.w, r0.z
+	mov outpos, r2
+	mov outtc0, intex
+	mov outtc1, intex
+	mov r3, inclr
+	mul outclr, c.zzzz, r3
+	end
+.end

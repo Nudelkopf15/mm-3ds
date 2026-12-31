@@ -1,0 +1,190 @@
+#pragma once
+
+#include <array>
+#include <string>
+
+#include "Engine/Data/HouseEnums.h"
+#include "Engine/Evt/EvtEnums.h"
+#include "Engine/Objects/CharacterEnums.h"
+#include "Engine/Objects/ItemEnums.h"
+#include "Engine/Objects/ChestEnums.h"
+#include "Engine/Objects/SpriteEnums.h"
+#include "Engine/Objects/ActorEnums.h"
+#include "Engine/Objects/MonsterEnums.h"
+#include "Engine/Graphics/FaceEnums.h"
+#include "Engine/Spells/SpellEnums.h"
+#include "Engine/Data/SoundEnums.h"
+
+class InputStream;
+
+class EvtInstruction {
+ public:
+    EvtInstruction() = default;
+    explicit EvtInstruction(EvtOpcode opcode) : opcode(opcode), data() {}
+
+    // TODO(captainurist): drop the `source` parameter.
+    /**
+     * @param source                    Evt file the instruction comes from, which picks the table its texts come from.
+     * @return                          The instruction's step and the call that a script makes for it, for logging.
+     */
+    std::string toString(EvtSource source) const;
+
+    /**
+     * @param stream                    An evt record, from its step byte to its end.
+     * @return                          The instruction of the record.
+     * @throws Exception                If the record is malformed.
+     */
+    static EvtInstruction parse(InputStream &stream);
+
+    EvtOpcode opcode = EVENT_Invalid;
+    int step = 0;
+    int target_step = 0;
+    EvtTargetCharacter who = CHOOSE_PLAYER1;
+    std::string str;
+    union {
+        HouseId house_id;
+        int chest_id;
+        PortraitId portrait_id;
+        SpeechId speech_id;
+        int text_id;
+        Season season;
+        int event_id;
+        bool movie_unknown_field;
+        bool can_show_npc_dialogue;
+        struct {
+            std::array<int, 6> random_goto; // TODO(yoctozepto): only a byte is read in
+            int random_goto_len;
+        } random_goto_descr;
+        struct {
+            int npc_id;
+            int greeting;
+        } npc_descr;
+        struct {
+            int id;
+            ItemId item;
+            bool is_give;
+        } npc_item_descr;
+        struct {
+            EvtVariable type;
+            int value;
+        } variable_descr;
+        struct {
+            SoundId sound_id;
+            int x;
+            int y;
+        } sound_descr;
+        struct {
+            DamageType damage_type;
+            int damage;
+        } damage_descr;
+        struct {
+            ActorKillCheckPolicy policy;
+            int param;
+            int num;
+        } actor_descr;
+        struct {
+            int id;
+            ActorAttribute attr;
+            bool is_set;
+        } actor_flag_descr;
+        struct {
+            SpellId spell_id;
+            Mastery spell_mastery;
+            int spell_level;
+            int fromx;
+            int fromy;
+            int fromz;
+            int tox;
+            int toy;
+            int toz;
+        } spell_descr;
+        struct {
+            int encounter; // 1-based index into the map's `MapData::encounters`, so 1 to 3.
+            MonsterTier tier; // `MONSTER_TIER_INVALID` rolls a tier for each monster.
+            int count; // 0 is the default. With a set tier, the default is one. With `MONSTER_TIER_INVALID`, it's a roll in the map encounter's count range.
+            int x;
+            int y;
+            int z;
+            int group;
+            int uniqueNameIndex; // Index into `MonsterStats::uniqueNames`, 0 for the monsters' own name.
+        } monster_descr;
+        struct {
+            bool is_yearly;
+            bool is_monthly;
+            bool is_weekly;
+            int daily_start_hour;
+            int daily_start_minute;
+            int daily_start_second;
+            int alt_halfmin_interval;
+        } timer_descr;
+        struct {
+            bool is_nop;
+            bool is_enable;
+        } snow_descr;
+        struct {
+            int cog;
+            bool is_visible;
+        } sprite_texture_descr;
+        struct {
+            int door_id;
+            DoorAction door_action;
+        } door_descr;
+        struct {
+            int light_id;
+            bool is_enable;
+        } light_descr;
+        struct {
+            int npc_id;
+            int index;
+            int event_id;
+        } npc_topic_descr;
+        struct {
+            int x;
+            int y;
+            int z;
+            int yaw;
+            int pitch;
+            int zspeed;
+            HouseId house_id;
+            int exit_pic_id;
+        } move_map_descr;
+        struct {
+            int cog;
+            FaceAttribute face_bit;
+            bool is_on;
+        } faces_bit_descr;
+        struct {
+            SpriteId sprite;
+            int x;
+            int y;
+            int z;
+            int speed;
+            int count;
+            bool random_rotate;
+        } summon_item_descr;
+        struct {
+            int npc_id;
+            HouseId location_id;
+        } npc_move_descr;
+        struct {
+            int groups_id;
+            int group;
+        } npc_groups_descr;
+        struct {
+            ItemTreasureLevel treasure_level;
+            RandomItemType treasure_type;
+            ItemId item_id;
+        } give_item_descr;
+        struct {
+            int chest_id;
+            ChestFlag flag;
+            bool is_set;
+        } chest_flag_descr;
+        struct {
+            Skill skill_type;
+            Mastery skill_mastery; // MASTERY_NONE matches any mastery.
+            int skill_level;
+        } check_skill_descr;
+    } data;
+};
+
