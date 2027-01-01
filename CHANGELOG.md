@@ -2,7 +2,7 @@
 
 Only what players notice. The versions before 1.0 are tests.
 
-## MM6 and MM8 test 22, MM7 10w (31 December 2026)
+## First public beta: MM6 and MM8 test 22, MM7 10w (1 January 2027)
 
 - Loading and saving with the D-pad: the light goes along with the frame, and the picture at the top with it.
 
