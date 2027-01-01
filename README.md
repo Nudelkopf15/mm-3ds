@@ -3,6 +3,9 @@
 Unofficial ports based on [OpenEnroth](https://github.com/OpenEnroth/OpenEnroth), with their own renderer, sound, touch
 controls and pages for the two screens of the 3DS. They run on an Old 3DS with custom firmware.
 
+> **First public beta.** Nobody has finished a whole game on a console yet, so save often and in different slots.
+> Known issue: MM8 may hang near the necromancers. Please report problems under [Issues](../../issues), with a photo and the log files.
+
 **No game data is in here.** You need your own copy of the games, for example from GOG. Icons, banners and the jingle in this
 repository are drawn and written by its own scripts.
 
