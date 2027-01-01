@@ -6,8 +6,14 @@ controls and pages for the two screens of the 3DS. They run on an Old 3DS with c
 > **First public beta.** Nobody has finished a whole game on a console yet, so save often and in different slots.
 > Known issue: MM8 may hang near the necromancers. Please report problems under [Issues](../../issues), with a photo and the log files.
 
-**No game data is in here.** You need your own copy of the games, for example from GOG. Icons, banners and the jingle in this
-repository are drawn and written by its own scripts.
+**No game data is in here.** You need your own copy of the games, for example from GOG. Icons, banners and the jingle of the
+programs are made by the scripts in this repository.
+
+| MM6 | MM7 | MM8 | A chest in MM7 |
+|---|---|---|---|
+| ![MM6](docs/pictures/mm6.png) | ![MM7](docs/pictures/mm7.png) | ![MM8](docs/pictures/mm8.png) | ![A chest](docs/pictures/mm7-chest.png) |
+
+The pictures show the games with their own data. What can be seen in them belongs to its owner, and the licence below is not for it.
 
 ## Installing
 
